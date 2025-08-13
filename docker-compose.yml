@@ -1,0 +1,54 @@
+version: "3.9"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672" # mgmt UI -> http://localhost:15672 (user: guest / pass: guest)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      GRPC_PORT: "50052"
+    depends_on:
+      - rabbitmq
+
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    environment:
+      PAYMENT_HOST: payment-service
+      PAYMENT_PORT: "50052"
+      GRPC_PORT: "50051"
+    depends_on:
+      - payment-service
+    ports:
+      - "50051:50051" # if you want to call it from host tools
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      QUEUE_NAME: payments
+    depends_on:
+      - rabbitmq
+
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    environment:
+      ORDER_HOST: order-service
+      ORDER_PORT: "50051"
+    depends_on:
+      - order-service

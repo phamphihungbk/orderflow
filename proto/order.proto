@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package order;
+
+message OrderRequest {
+  string order_id = 1;
+  double amount = 2;
+  string customer_email = 3;
+}
+
+message OrderResponse {
+  string status = 1; // "PAID" | "FAILED"
+  string message = 2;
+}
+
+service OrderService {
+  rpc CreateOrder (OrderRequest) returns (OrderResponse);
+}
+
+service PaymentService {
+  rpc ProcessPayment (OrderRequest) returns (OrderResponse);
+}
